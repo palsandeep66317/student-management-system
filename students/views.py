@@ -1,9 +1,37 @@
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.views.decorators.http import require_POST
+
 from .models import Student, Attendance
 
+
+# Course-wise maximum semesters
+COURSE_SEMESTERS = {
+    'B.Tech CSE': 8,
+    'B.Tech ECE': 8,
+    'B.Tech Mechanical': 8,
+    'BCA': 6,
+    'MCA': 4,
+    'BBA': 6,
+    'MBA': 4,
+
+    # Existing database courses
+    'B.Tech': 8,
+    'b.tech': 8,
+    'wd': 6,
+}
+
+
+# --------------------------------------------------
+# DASHBOARD
+# --------------------------------------------------
 
 @login_required(login_url='login')
 def dashboard(request):
@@ -28,43 +56,110 @@ def dashboard(request):
     })
 
 
+# --------------------------------------------------
+# ADD STUDENT
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def add_student(request):
+
     if request.method == 'POST':
+
         student_id = request.POST.get('student_id', '').strip()
         name = request.POST.get('name', '').strip()
         email = request.POST.get('email', '').strip()
         phone = request.POST.get('phone', '').strip()
         course = request.POST.get('course', '').strip()
         semester = request.POST.get('semester', '').strip()
-        date_of_birth = request.POST.get('date_of_birth', '').strip()
+        date_value = request.POST.get('date_of_birth', '').strip()
         address = request.POST.get('address', '').strip()
 
+        # Required fields validation
         if not all([
             student_id, name, email, phone,
-            course, semester, date_of_birth, address
+            course, semester, date_value, address
         ]):
             return render(request, 'students/add_student.html', {
                 'error': 'Please fill all fields.'
             })
 
+        # Maximum length validation
+        if len(student_id) > 20 or len(name) > 100:
+            return render(request, 'students/add_student.html', {
+                'error': 'Student ID or name is too long.'
+            })
+
+        if len(email) > 254 or len(phone) > 15 or len(course) > 100:
+            return render(request, 'students/add_student.html', {
+                'error': 'One or more fields exceed the allowed length.'
+            })
+
+        # Email validation
+        try:
+            validate_email(email)
+        except ValidationError:
+            return render(request, 'students/add_student.html', {
+                'error': 'Please enter a valid email address.'
+            })
+
+        # Phone validation
+        phone_digits = phone.lstrip('+')
+
+        if not phone_digits.isdigit() or not 10 <= len(phone_digits) <= 15:
+            return render(request, 'students/add_student.html', {
+                'error': 'Please enter a valid phone number.'
+            })
+
+        # Course validation
+        if course not in COURSE_SEMESTERS:
+            return render(request, 'students/add_student.html', {
+                'error': 'Please select a valid course.'
+            })
+
+        # Semester validation
+        if not semester.isdigit():
+            return render(request, 'students/add_student.html', {
+                'error': 'Please select a valid semester.'
+            })
+
+        if not 1 <= int(semester) <= COURSE_SEMESTERS[course]:
+            return render(request, 'students/add_student.html', {
+                'error': f'{course} has only {COURSE_SEMESTERS[course]} semesters.'
+            })
+
+        # Date of birth validation
+        date_of_birth = parse_date(date_value)
+
+        if date_of_birth is None:
+            return render(request, 'students/add_student.html', {
+                'error': 'Please enter a valid date of birth.'
+            })
+
+        if date_of_birth > timezone.localdate():
+            return render(request, 'students/add_student.html', {
+                'error': 'Date of birth cannot be in the future.'
+            })
+
+        # Duplicate Student ID validation
         if Student.objects.filter(student_id=student_id).exists():
             return render(request, 'students/add_student.html', {
                 'error': 'Student ID already exists.'
             })
 
-        if Student.objects.filter(email=email).exists():
+        # Duplicate email validation
+        if Student.objects.filter(email__iexact=email).exists():
             return render(request, 'students/add_student.html', {
                 'error': 'Email already exists.'
             })
 
+        # Save student
         Student.objects.create(
             student_id=student_id,
             name=name,
             email=email,
             phone=phone,
             course=course,
-            semester=semester,
+            semester=int(semester),
             date_of_birth=date_of_birth,
             address=address
         )
@@ -75,19 +170,21 @@ def add_student(request):
     return render(request, 'students/add_student.html')
 
 
+# --------------------------------------------------
+# STUDENT LIST
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def student_list(request):
-    query = request.GET.get('q', '')
+
+    query = request.GET.get('q', '').strip()
 
     if query:
-        students = Student.objects.filter(
-            name__icontains=query
-        ) | Student.objects.filter(
-            student_id__icontains=query
-        ) | Student.objects.filter(
-            email__icontains=query
-        ) | Student.objects.filter(
-            course__icontains=query
+        students = (
+            Student.objects.filter(name__icontains=query) |
+            Student.objects.filter(student_id__icontains=query) |
+            Student.objects.filter(email__icontains=query) |
+            Student.objects.filter(course__icontains=query)
         )
     else:
         students = Student.objects.all()
@@ -98,8 +195,13 @@ def student_list(request):
     })
 
 
+# --------------------------------------------------
+# STUDENT DETAIL
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def student_detail(request, id):
+
     student = get_object_or_404(Student, id=id)
 
     attendance_records = Attendance.objects.filter(student=student)
@@ -110,8 +212,7 @@ def student_detail(request, id):
 
     if total_classes > 0:
         attendance_percentage = round(
-            (present / total_classes) * 100,
-            2
+            (present / total_classes) * 100, 2
         )
     else:
         attendance_percentage = 0
@@ -125,29 +226,103 @@ def student_detail(request, id):
     })
 
 
+# --------------------------------------------------
+# EDIT STUDENT
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def edit_student(request, id):
+
     student = get_object_or_404(Student, id=id)
 
     if request.method == 'POST':
+
         student_id = request.POST.get('student_id', '').strip()
         name = request.POST.get('name', '').strip()
         email = request.POST.get('email', '').strip()
         phone = request.POST.get('phone', '').strip()
         course = request.POST.get('course', '').strip()
         semester = request.POST.get('semester', '').strip()
-        date_of_birth = request.POST.get('date_of_birth', '').strip()
+        date_value = request.POST.get('date_of_birth', '').strip()
         address = request.POST.get('address', '').strip()
 
+        # Required fields validation
         if not all([
             student_id, name, email, phone,
-            course, semester, date_of_birth, address
+            course, semester, date_value, address
         ]):
             return render(request, 'students/edit_student.html', {
                 'student': student,
                 'error': 'Please fill all fields.'
             })
 
+        # Maximum length validation
+        if len(student_id) > 20 or len(name) > 100:
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'Student ID or name is too long.'
+            })
+
+        if len(email) > 254 or len(phone) > 15 or len(course) > 100:
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'One or more fields exceed the allowed length.'
+            })
+
+        # Email validation
+        try:
+            validate_email(email)
+        except ValidationError:
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'Please enter a valid email address.'
+            })
+
+        # Phone validation
+        phone_digits = phone.lstrip('+')
+
+        if not phone_digits.isdigit() or not 10 <= len(phone_digits) <= 15:
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'Please enter a valid phone number.'
+            })
+
+        # Course validation
+        if course not in COURSE_SEMESTERS:
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'Please select a valid course.'
+            })
+
+        # Semester validation
+        if not semester.isdigit():
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'Please select a valid semester.'
+            })
+
+        if not 1 <= int(semester) <= COURSE_SEMESTERS[course]:
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': f'{course} has only {COURSE_SEMESTERS[course]} semesters.'
+            })
+
+        # Date of birth validation
+        date_of_birth = parse_date(date_value)
+
+        if date_of_birth is None:
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'Please enter a valid date of birth.'
+            })
+
+        if date_of_birth > timezone.localdate():
+            return render(request, 'students/edit_student.html', {
+                'student': student,
+                'error': 'Date of birth cannot be in the future.'
+            })
+
+        # Duplicate Student ID validation
         if Student.objects.filter(
             student_id=student_id
         ).exclude(id=student.id).exists():
@@ -156,20 +331,22 @@ def edit_student(request, id):
                 'error': 'Student ID already exists.'
             })
 
+        # Duplicate email validation
         if Student.objects.filter(
-            email=email
+            email__iexact=email
         ).exclude(id=student.id).exists():
             return render(request, 'students/edit_student.html', {
                 'student': student,
                 'error': 'Email already exists.'
             })
 
+        # Update student details
         student.student_id = student_id
         student.name = name
         student.email = email
         student.phone = phone
         student.course = course
-        student.semester = semester
+        student.semester = int(semester)
         student.date_of_birth = date_of_birth
         student.address = address
 
@@ -183,21 +360,33 @@ def edit_student(request, id):
     })
 
 
+# --------------------------------------------------
+# DELETE STUDENT
+# --------------------------------------------------
+
 @login_required(login_url='login')
+@require_POST
 def delete_student(request, id):
+
     student = get_object_or_404(Student, id=id)
 
-    if request.method == 'POST':
-        student.delete()
-        messages.success(request, 'Student deleted successfully!')
+    student.delete()
+
+    messages.success(request, 'Student deleted successfully!')
 
     return redirect('student_list')
 
 
+# --------------------------------------------------
+# USER LOGIN
+# --------------------------------------------------
+
 def user_login(request):
+
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
+
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
 
         user = authenticate(
             request,
@@ -216,33 +405,88 @@ def user_login(request):
     return render(request, 'students/login.html')
 
 
+# --------------------------------------------------
+# USER LOGOUT
+# --------------------------------------------------
+
 @login_required(login_url='login')
+@require_POST
 def user_logout(request):
+
     logout(request)
+
     return redirect('login')
 
 
+# --------------------------------------------------
+# ADD ATTENDANCE
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def add_attendance(request):
+
     students = Student.objects.all()
 
     if request.method == 'POST':
-        student_id = request.POST.get('student')
-        date = request.POST.get('date')
-        status = request.POST.get('status')
 
-        student = get_object_or_404(
-            Student,
-            id=student_id
-        )
+        student_id = request.POST.get('student', '').strip()
+        date_value = request.POST.get('date', '').strip()
+        status = request.POST.get('status', '').strip()
 
+        # Required fields validation
+        if not student_id or not date_value or not status:
+            return render(request, 'students/add_attendance.html', {
+                'students': students,
+                'error': 'Please fill all fields.'
+            })
+
+        # Student ID validation
+        if not student_id.isdigit():
+            return render(request, 'students/add_attendance.html', {
+                'students': students,
+                'error': 'Invalid student selected.'
+            })
+
+        # Check student exists
+        student = get_object_or_404(Student, id=student_id)
+
+        # Date validation
+        attendance_date = parse_date(date_value)
+
+        if attendance_date is None:
+            return render(request, 'students/add_attendance.html', {
+                'students': students,
+                'error': 'Please enter a valid date.'
+            })
+
+        # Status validation
+        if status not in ['Present', 'Absent']:
+            return render(request, 'students/add_attendance.html', {
+                'students': students,
+                'error': 'Invalid attendance status.'
+            })
+
+        # Prevent duplicate attendance
+        already_exists = Attendance.objects.filter(
+            student=student,
+            date=attendance_date
+        ).exists()
+
+        if already_exists:
+            return render(request, 'students/add_attendance.html', {
+                'students': students,
+                'error': 'Attendance for this student on this date already exists.'
+            })
+
+        # Save attendance
         Attendance.objects.create(
             student=student,
-            date=date,
+            date=attendance_date,
             status=status
         )
 
         messages.success(request, 'Attendance added successfully!')
+
         return redirect('attendance_list')
 
     return render(request, 'students/add_attendance.html', {
@@ -250,8 +494,13 @@ def add_attendance(request):
     })
 
 
+# --------------------------------------------------
+# ATTENDANCE LIST
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def attendance_list(request):
+
     attendance = Attendance.objects.select_related(
         'student'
     ).all().order_by('-date')
@@ -261,30 +510,81 @@ def attendance_list(request):
     })
 
 
+# --------------------------------------------------
+# EDIT ATTENDANCE
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def edit_attendance(request, id):
-    attendance = get_object_or_404(
-        Attendance,
-        id=id
-    )
 
+    attendance = get_object_or_404(Attendance, id=id)
     students = Student.objects.all()
 
     if request.method == 'POST':
-        student_id = request.POST.get('student')
-        date = request.POST.get('date')
-        status = request.POST.get('status')
 
-        attendance.student = get_object_or_404(
-            Student,
-            id=student_id
-        )
+        student_id = request.POST.get('student', '').strip()
+        date_value = request.POST.get('date', '').strip()
+        status = request.POST.get('status', '').strip()
 
-        attendance.date = date
+        # Required fields validation
+        if not student_id or not date_value or not status:
+            return render(request, 'students/edit_attendance.html', {
+                'attendance': attendance,
+                'students': students,
+                'error': 'Please fill all fields.'
+            })
+
+        # Student ID validation
+        if not student_id.isdigit():
+            return render(request, 'students/edit_attendance.html', {
+                'attendance': attendance,
+                'students': students,
+                'error': 'Invalid student selected.'
+            })
+
+        # Check student exists
+        student = get_object_or_404(Student, id=student_id)
+
+        # Date validation
+        attendance_date = parse_date(date_value)
+
+        if attendance_date is None:
+            return render(request, 'students/edit_attendance.html', {
+                'attendance': attendance,
+                'students': students,
+                'error': 'Please enter a valid date.'
+            })
+
+        # Status validation
+        if status not in ['Present', 'Absent']:
+            return render(request, 'students/edit_attendance.html', {
+                'attendance': attendance,
+                'students': students,
+                'error': 'Invalid attendance status.'
+            })
+
+        # Prevent duplicate attendance
+        already_exists = Attendance.objects.filter(
+            student=student,
+            date=attendance_date
+        ).exclude(id=attendance.id).exists()
+
+        if already_exists:
+            return render(request, 'students/edit_attendance.html', {
+                'attendance': attendance,
+                'students': students,
+                'error': 'Attendance for this student on this date already exists.'
+            })
+
+        # Update attendance
+        attendance.student = student
+        attendance.date = attendance_date
         attendance.status = status
+
         attendance.save()
 
         messages.success(request, 'Attendance updated successfully!')
+
         return redirect('attendance_list')
 
     return render(request, 'students/edit_attendance.html', {
@@ -293,26 +593,31 @@ def edit_attendance(request, id):
     })
 
 
-@login_required(login_url='login')
-def delete_attendance(request, id):
-    attendance = get_object_or_404(
-        Attendance,
-        id=id
-    )
+# --------------------------------------------------
+# DELETE ATTENDANCE
+# --------------------------------------------------
 
-    if request.method == 'POST':
-        attendance.delete()
-        messages.success(request, 'Attendance deleted successfully!')
+@login_required(login_url='login')
+@require_POST
+def delete_attendance(request, id):
+
+    attendance = get_object_or_404(Attendance, id=id)
+
+    attendance.delete()
+
+    messages.success(request, 'Attendance deleted successfully!')
 
     return redirect('attendance_list')
 
 
+# --------------------------------------------------
+# ATTENDANCE REPORT
+# --------------------------------------------------
+
 @login_required(login_url='login')
 def attendance_report(request, id):
-    student = get_object_or_404(
-        Student,
-        id=id
-    )
+
+    student = get_object_or_404(Student, id=id)
 
     attendance_records = Attendance.objects.filter(
         student=student
@@ -330,8 +635,7 @@ def attendance_report(request, id):
 
     if total_classes > 0:
         attendance_percentage = round(
-            (present / total_classes) * 100,
-            2
+            (present / total_classes) * 100, 2
         )
     else:
         attendance_percentage = 0

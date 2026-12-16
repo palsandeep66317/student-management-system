@@ -1,325 +1,393 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Edit Student - Student Management System</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit Student | StudentHub</title>
 
     <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet"
-    >
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+      rel="stylesheet"
+    />
 
-</head>
+    <style>
+      body {
+        background: #f4f6fa;
+        font-family: Arial, sans-serif;
+      }
 
-<body class="bg-light">
+      .topbar {
+        background: #172554;
+        padding: 16px 0;
+      }
 
+      .topbar a {
+        color: white;
+        text-decoration: none;
+      }
 
-    <!-- Navbar -->
+      .form-card {
+        background: white;
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+      }
 
-    <nav class="navbar navbar-dark bg-primary">
+      .form-control,
+      .form-select {
+        padding: 11px;
+        border-radius: 8px;
+      }
 
-        <div class="container">
+      .form-label {
+        font-weight: 600;
+        color: #334155;
+      }
 
-            <a class="navbar-brand" href="/">
-                Student Management System
-            </a>
+      .page-title {
+        color: #172554;
+        font-weight: 700;
+      }
 
-            <a href="/students/" class="btn btn-light">
-                View Students
-            </a>
+      .btn-primary {
+        background: #2563eb;
+        border: none;
+        padding: 10px 22px;
+      }
 
-        </div>
+      .btn-primary:hover {
+        background: #1d4ed8;
+      }
+    </style>
+  </head>
 
+  <body>
+    <nav class="topbar">
+      <div class="container d-flex justify-content-between align-items-center">
+        <a href="/" class="fs-5 fw-bold">
+          <i class="bi bi-mortarboard-fill me-2"></i>StudentHub
+        </a>
+
+        <a href="{% url 'student_list' %}" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Back to Students
+        </a>
+      </div>
     </nav>
 
-
-    <!-- Main Content -->
-
-    <div class="container mt-5">
-
-        <div class="row justify-content-center">
-
-            <div class="col-lg-8">
-
-                <div class="card shadow-sm">
-
-                    <div class="card-header bg-warning">
-
-                        <h4 class="mb-0">
-                            Edit Student
-                        </h4>
-
-                    </div>
-
-
-                    <div class="card-body">
-
-                        <form method="POST">
-
-                            {% csrf_token %}
-
-
-                            <!-- Student ID -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Student ID
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="student_id"
-                                    class="form-control"
-                                    value="{{ student.student_id }}"
-                                    required
-                                >
-
-                            </div>
-
-
-                            <!-- Name -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Full Name
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="name"
-                                    class="form-control"
-                                    value="{{ student.name }}"
-                                    required
-                                >
-
-                            </div>
-
-
-                            <!-- Email -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Email
-                                </label>
-
-                                <input
-                                    type="email"
-                                    name="email"
-                                    class="form-control"
-                                    value="{{ student.email }}"
-                                    required
-                                >
-
-                            </div>
-
-
-                            <!-- Phone -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Phone Number
-                                </label>
-
-                                <input
-                                    type="text"
-                                    name="phone"
-                                    class="form-control"
-                                    value="{{ student.phone }}"
-                                    required
-                                >
-
-                            </div>
-
-
-                            <!-- Course -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Course
-                                </label>
-
-                                <select
-                                    name="course"
-                                    class="form-select"
-                                    required
-                                >
-
-                                    <option value="B.Tech"
-                                        {% if student.course == "B.Tech" %}selected{% endif %}>
-                                        B.Tech
-                                    </option>
-
-                                    <option value="BCA"
-                                        {% if student.course == "BCA" %}selected{% endif %}>
-                                        BCA
-                                    </option>
-
-                                    <option value="MCA"
-                                        {% if student.course == "MCA" %}selected{% endif %}>
-                                        MCA
-                                    </option>
-
-                                    <option value="BBA"
-                                        {% if student.course == "BBA" %}selected{% endif %}>
-                                        BBA
-                                    </option>
-
-                                    <option value="MBA"
-                                        {% if student.course == "MBA" %}selected{% endif %}>
-                                        MBA
-                                    </option>
-
-                                </select>
-
-                            </div>
-
-
-                            <!-- Semester -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Semester
-                                </label>
-
-                                <select
-                                    name="semester"
-                                    class="form-select"
-                                    required
-                                >
-
-                                    <option value="1"
-                                        {% if student.semester == 1 %}selected{% endif %}>
-                                        1st Semester
-                                    </option>
-
-                                    <option value="2"
-                                        {% if student.semester == 2 %}selected{% endif %}>
-                                        2nd Semester
-                                    </option>
-
-                                    <option value="3"
-                                        {% if student.semester == 3 %}selected{% endif %}>
-                                        3rd Semester
-                                    </option>
-
-                                    <option value="4"
-                                        {% if student.semester == 4 %}selected{% endif %}>
-                                        4th Semester
-                                    </option>
-
-                                    <option value="5"
-                                        {% if student.semester == 5 %}selected{% endif %}>
-                                        5th Semester
-                                    </option>
-
-                                    <option value="6"
-                                        {% if student.semester == 6 %}selected{% endif %}>
-                                        6th Semester
-                                    </option>
-
-                                    <option value="7"
-                                        {% if student.semester == 7 %}selected{% endif %}>
-                                        7th Semester
-                                    </option>
-
-                                    <option value="8"
-                                        {% if student.semester == 8 %}selected{% endif %}>
-                                        8th Semester
-                                    </option>
-
-                                </select>
-
-                            </div>
-
-
-                            <!-- Date of Birth -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Date of Birth
-                                </label>
-
-                                <input
-                                    type="date"
-                                    name="date_of_birth"
-                                    class="form-control"
-                                    value="{{ student.date_of_birth|date:'Y-m-d' }}"
-                                    required
-                                >
-
-                            </div>
-
-
-                            <!-- Address -->
-
-                            <div class="mb-3">
-
-                                <label class="form-label">
-                                    Address
-                                </label>
-
-                                <textarea
-                                    name="address"
-                                    class="form-control"
-                                    rows="4"
-                                    required
-                                >{{ student.address }}</textarea>
-
-                            </div>
-
-
-                            <!-- Buttons -->
-
-                            <div class="d-flex gap-2">
-
-                                <button
-                                    type="submit"
-                                    class="btn btn-warning">
-
-                                    Update Student
-
-                                </button>
-
-
-                                <a
-                                    href="/students/"
-                                    class="btn btn-secondary">
-
-                                    Cancel
-
-                                </a>
-
-                            </div>
-
-                        </form>
-
-                    </div>
-
-                </div>
-
+    <div class="container py-5">
+      <div class="mb-4">
+        <h3 class="page-title">Edit Student</h3>
+        <p class="text-muted mb-0">Update the student's information below.</p>
+      </div>
+
+      <div class="card form-card">
+        <div class="card-body p-4 p-md-5">
+          <form method="POST">
+            {% csrf_token %}
+
+            <h5 class="mb-3 text-primary">
+              <i class="bi bi-person-lines-fill me-2"></i>Personal Information
+            </h5>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Student ID</label>
+                <input
+                  type="text"
+                  name="student_id"
+                  class="form-control"
+                  value="{{ student.student_id }}"
+                  required
+                />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Full Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  class="form-control"
+                  value="{{ student.name }}"
+                  required
+                />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Email Address</label>
+                <input
+                  type="email"
+                  name="email"
+                  class="form-control"
+                  value="{{ student.email }}"
+                  required
+                />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Phone Number</label>
+                <input
+                  type="text"
+                  name="phone"
+                  class="form-control"
+                  value="{{ student.phone }}"
+                  required
+                />
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Date of Birth</label>
+                <input
+                  type="date"
+                  name="date_of_birth"
+                  class="form-control"
+                  value="{{ student.date_of_birth|date:'Y-m-d' }}"
+                  required
+                />
+              </div>
+
+              <!-- Course -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Course</label>
+
+                <select name="course" id="course" class="form-select" required>
+                  <option value="">Select Course</option>
+
+                  <option
+                    value="B.Tech CSE"
+                    {%
+                    if
+                    student.course=""
+                    ="B.Tech CSE"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    B.Tech CSE
+                  </option>
+
+                  <option
+                    value="B.Tech ECE"
+                    {%
+                    if
+                    student.course=""
+                    ="B.Tech ECE"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    B.Tech ECE
+                  </option>
+
+                  <option
+                    value="B.Tech Mechanical"
+                    {%
+                    if
+                    student.course=""
+                    ="B.Tech Mechanical"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    B.Tech Mechanical
+                  </option>
+
+                  <option
+                    value="BCA"
+                    {%
+                    if
+                    student.course=""
+                    ="BCA"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    BCA
+                  </option>
+
+                  <option
+                    value="MCA"
+                    {%
+                    if
+                    student.course=""
+                    ="MCA"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    MCA
+                  </option>
+
+                  <option
+                    value="BBA"
+                    {%
+                    if
+                    student.course=""
+                    ="BBA"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    BBA
+                  </option>
+
+                  <option
+                    value="MBA"
+                    {%
+                    if
+                    student.course=""
+                    ="MBA"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    MBA
+                  </option>
+
+                  <option
+                    value="B.Tech"
+                    {%
+                    if
+                    student.course=""
+                    ="B.Tech"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    B.Tech (Old Record)
+                  </option>
+
+                  <option
+                    value="b.tech"
+                    {%
+                    if
+                    student.course=""
+                    ="b.tech"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    b.tech (Old Record)
+                  </option>
+
+                  <option
+                    value="wd"
+                    {%
+                    if
+                    student.course=""
+                    ="wd"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    wd (Old Record)
+                  </option>
+                </select>
+              </div>
+
+              <!-- Semester -->
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Semester</label>
+
+                <select
+                  name="semester"
+                  id="semester"
+                  class="form-select"
+                  required
+                  disabled
+                  data-current-semester="{{ student.semester }}"
+                >
+                  <option value="">Select Semester</option>
+                </select>
+              </div>
+
+              <div class="col-12 mb-4">
+                <label class="form-label">Address</label>
+                <textarea name="address" class="form-control" rows="3" required>
+{{ student.address }}</textarea
+                >
+              </div>
             </div>
 
-        </div>
+            <hr class="mb-4" />
 
+            <div class="d-flex flex-wrap gap-2">
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle me-1"></i> Update Student
+              </button>
+
+              <a href="{% url 'student_list' %}" class="btn btn-light border">
+                Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
 
+    <!-- Dynamic Course and Semester JavaScript -->
+    <script>
+      const courseSelect = document.getElementById("course");
+      const semesterSelect = document.getElementById("semester");
 
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+      const courseSemesters = {
+        "B.Tech CSE": 8,
+        "B.Tech ECE": 8,
+        "B.Tech Mechanical": 8,
+        BCA: 6,
+        MCA: 4,
+        BBA: 6,
+        MBA: 4,
+      };
+
+      function updateSemesters(selectedSemester = "") {
+        const selectedCourse = courseSelect.value;
+        const totalSemesters = courseSemesters[selectedCourse];
+
+        semesterSelect.innerHTML = "";
+
+        if (!totalSemesters) {
+          semesterSelect.disabled = true;
+          semesterSelect.innerHTML =
+            '<option value="">First select a course</option>';
+          return;
+        }
+
+        semesterSelect.disabled = false;
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Select Semester";
+        semesterSelect.appendChild(defaultOption);
+
+        for (let i = 1; i <= totalSemesters; i++) {
+          const option = document.createElement("option");
+
+          option.value = i;
+          option.textContent = "Semester " + i;
+
+          if (String(i) === String(selectedSemester)) {
+            option.selected = true;
+          }
+
+          semesterSelect.appendChild(option);
+        }
+      }
+
+      // Load existing student's semester when page opens
+      const currentSemester = semesterSelect.dataset.currentSemester;
+
+      updateSemesters(currentSemester);
+
+      // Update semester options when course changes
+      courseSelect.addEventListener("change", function () {
+        updateSemesters();
+      });
     </script>
 
-</body>
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
 </html>
